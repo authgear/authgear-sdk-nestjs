@@ -1,4 +1,5 @@
 import { AuthgearTokenService } from '../src/authgear-token.service';
+import { AuthgearUnavailableError } from '../src/authgear.errors';
 import {
   ENDPOINT,
   makeKeys,
@@ -98,9 +99,34 @@ describe('AuthgearTokenService', () => {
     expect(claims.clientID).toBe('expected-client');
   });
 
-  it('throws if verifyToken is called before initialization', async () => {
+  it('initializes lazily if verifyToken is called before onModuleInit', async () => {
     const service = new AuthgearTokenService({ endpoint: ENDPOINT });
-    await expect(service.verifyToken('x')).rejects.toThrow();
+    const token = await signToken(keys.privateKey);
+    const claims = await service.verifyToken(token);
+    expect(claims.sub).toBe('e3079029-f123-4c56-80c1-c2cd63a5b6af');
+  });
+
+  it('starts while Authgear is unreachable and recovers once it is back', async () => {
+    restoreFetch();
+    const original = global.fetch;
+    global.fetch = (async () => {
+      throw new TypeError('fetch failed');
+    }) as typeof fetch;
+    restoreFetch = () => {
+      global.fetch = original;
+    };
+
+    const service = new AuthgearTokenService({ endpoint: ENDPOINT });
+    await expect(service.onModuleInit()).resolves.toBeUndefined();
+    const token = await signToken(keys.privateKey);
+    await expect(service.verifyToken(token)).rejects.toBeInstanceOf(
+      AuthgearUnavailableError,
+    );
+
+    restoreFetch();
+    restoreFetch = mockAuthgearFetch(keys.publicJwk);
+    const claims = await service.verifyToken(token);
+    expect(claims.sub).toBe('e3079029-f123-4c56-80c1-c2cd63a5b6af');
   });
 
   it('refreshes JWKS and retries when the signing key has rotated', async () => {

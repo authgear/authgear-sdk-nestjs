@@ -1,4 +1,4 @@
-import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import {
   createLocalJWKSet,
   errors as joseErrors,
@@ -8,6 +8,7 @@ import {
   type JWTVerifyGetKey,
 } from 'jose';
 import { AUTHGEAR_MODULE_OPTIONS } from './authgear.constants';
+import { AuthgearUnavailableError } from './authgear.errors';
 import type {
   AuthgearClaims,
   AuthgearModuleOptions,
@@ -32,6 +33,8 @@ export class AuthgearTokenService implements OnModuleInit {
   private jwks?: JWTVerifyGetKey;
   private jwksFetchedAt = 0;
   private lastRefreshAttempt = 0;
+  private initPromise?: Promise<void>;
+  private readonly logger = new Logger(AuthgearTokenService.name);
   // Tokens carry the endpoint without a trailing slash as `aud`.
   private readonly endpoint: string;
 
@@ -42,24 +45,67 @@ export class AuthgearTokenService implements OnModuleInit {
     this.endpoint = options.endpoint.replace(/\/+$/, '');
   }
 
+  // A failure here must not stop the app from starting: log it, and let
+  // verifyToken retry until Authgear is reachable.
   async onModuleInit(): Promise<void> {
+    try {
+      await this.ensureInitialized();
+    } catch (err) {
+      this.logger.warn(
+        `Authgear is not reachable yet: ${(err as Error).message}`,
+      );
+    }
+  }
+
+  private ensureInitialized(): Promise<void> {
+    if (this.jwks && this.issuer) {
+      return Promise.resolve();
+    }
+    this.initPromise ??= this.initialize().finally(() => {
+      this.initPromise = undefined;
+    });
+    return this.initPromise;
+  }
+
+  private async initialize(): Promise<void> {
     const config = await this.discover();
-    this.issuer = config.issuer;
     this.jwksUri = config.jwks_uri;
     await this.refreshJwks();
+    this.issuer = config.issuer;
+  }
+
+  private async fetchJson(url: string, what: string): Promise<unknown> {
+    let res: Response;
+    try {
+      res = await fetch(url);
+    } catch (err) {
+      throw new AuthgearUnavailableError(`Authgear ${what} failed for ${url}`, {
+        cause: err,
+      });
+    }
+    if (!res.ok) {
+      throw new AuthgearUnavailableError(
+        `Authgear ${what} failed (${res.status}) for ${url}`,
+      );
+    }
+    try {
+      return await res.json();
+    } catch (err) {
+      throw new AuthgearUnavailableError(
+        `Authgear ${what} returned invalid JSON for ${url}`,
+        { cause: err },
+      );
+    }
   }
 
   private async discover(): Promise<OidcConfiguration> {
     const url = `${this.endpoint}/.well-known/openid-configuration`;
-    const res = await fetch(url);
-    if (!res.ok) {
-      throw new Error(
-        `Authgear OIDC discovery failed (${res.status}) for ${url}`,
-      );
-    }
-    const config = (await res.json()) as Partial<OidcConfiguration>;
+    const config = (await this.fetchJson(
+      url,
+      'OIDC discovery',
+    )) as Partial<OidcConfiguration>;
     if (!config.issuer || !config.jwks_uri) {
-      throw new Error(
+      throw new AuthgearUnavailableError(
         'Authgear OIDC discovery document is missing issuer or jwks_uri',
       );
     }
@@ -73,21 +119,20 @@ export class AuthgearTokenService implements OnModuleInit {
       throw new Error('AuthgearTokenService is not initialized');
     }
     this.lastRefreshAttempt = Date.now();
-    const res = await fetch(this.jwksUri);
-    if (!res.ok) {
-      throw new Error(
-        `Authgear JWKS fetch failed (${res.status}) for ${this.jwksUri}`,
-      );
-    }
-    const jwks = (await res.json()) as JSONWebKeySet;
+    const jwks = (await this.fetchJson(
+      this.jwksUri,
+      'JWKS fetch',
+    )) as JSONWebKeySet;
     this.jwks = createLocalJWKSet(jwks);
     this.jwksFetchedAt = Date.now();
   }
 
+  /**
+   * Verify an access token. Throws AuthgearUnavailableError if Authgear's
+   * keys cannot be fetched, and other errors if the token is invalid.
+   */
   async verifyToken(token: string): Promise<AuthgearClaims> {
-    if (!this.jwks || !this.issuer) {
-      throw new Error('AuthgearTokenService is not initialized');
-    }
+    await this.ensureInitialized();
     // Proactively refresh a stale key set so rotated keys are picked up.
     if (this.isJwksStale()) {
       await this.refreshJwks();

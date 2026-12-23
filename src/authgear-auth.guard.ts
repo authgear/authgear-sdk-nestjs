@@ -2,11 +2,13 @@ import {
   CanActivate,
   type ExecutionContext,
   Injectable,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AUTHGEAR_REQUEST_PROPERTY, IS_PUBLIC_KEY } from './authgear.constants';
 import { AuthgearTokenService } from './authgear-token.service';
+import { AuthgearUnavailableError } from './authgear.errors';
 
 @Injectable()
 export class AuthgearAuthGuard implements CanActivate {
@@ -34,7 +36,10 @@ export class AuthgearAuthGuard implements CanActivate {
       const claims = await this.tokenService.verifyToken(token);
       request[AUTHGEAR_REQUEST_PROPERTY] = claims;
       return true;
-    } catch {
+    } catch (err) {
+      if (err instanceof AuthgearUnavailableError) {
+        throw new ServiceUnavailableException('Authgear is unavailable');
+      }
       throw new UnauthorizedException('Invalid bearer token');
     }
   }

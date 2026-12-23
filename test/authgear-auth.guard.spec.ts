@@ -1,7 +1,12 @@
-import { UnauthorizedException, type ExecutionContext } from '@nestjs/common';
+import {
+  ServiceUnavailableException,
+  UnauthorizedException,
+  type ExecutionContext,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthgearAuthGuard } from '../src/authgear-auth.guard';
 import { AUTHGEAR_REQUEST_PROPERTY } from '../src/authgear.constants';
+import { AuthgearUnavailableError } from '../src/authgear.errors';
 import type { AuthgearClaims } from '../src/authgear.interfaces';
 
 const claims: AuthgearClaims = {
@@ -74,6 +79,17 @@ describe('AuthgearAuthGuard', () => {
     const { ctx } = mockContext({ authorization: 'Bearer bad.token' });
     await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
       UnauthorizedException,
+    );
+  });
+
+  it('responds 503 when Authgear is unavailable', async () => {
+    const verify = jest
+      .fn()
+      .mockRejectedValue(new AuthgearUnavailableError('down'));
+    const guard = buildGuard({ verify });
+    const { ctx } = mockContext({ authorization: 'Bearer some.token' });
+    await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
     );
   });
 });
