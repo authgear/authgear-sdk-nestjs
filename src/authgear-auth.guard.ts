@@ -10,6 +10,9 @@ import { AUTHGEAR_REQUEST_PROPERTY, IS_PUBLIC_KEY } from './authgear.constants';
 import { AuthgearTokenService } from './authgear-token.service';
 import { AuthgearUnavailableError } from './authgear.errors';
 
+// RFC 6750 section 2.1: "Bearer" 1*SP b64token, and nothing else.
+const BEARER_HEADER = /^Bearer +([A-Za-z0-9\-._~+/]+=*)$/i;
+
 @Injectable()
 export class AuthgearAuthGuard implements CanActivate {
   constructor(
@@ -29,7 +32,7 @@ export class AuthgearAuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest();
     const token = this.extractToken(request);
     if (!token) {
-      throw new UnauthorizedException('Missing bearer token');
+      throw new UnauthorizedException('Missing or malformed bearer token');
     }
 
     try {
@@ -49,8 +52,6 @@ export class AuthgearAuthGuard implements CanActivate {
   }): string | undefined {
     const header = request.headers?.authorization;
     if (!header) return undefined;
-    const [scheme, value] = header.split(' ');
-    if (scheme?.toLowerCase() !== 'bearer' || !value) return undefined;
-    return value;
+    return BEARER_HEADER.exec(header)?.[1];
   }
 }

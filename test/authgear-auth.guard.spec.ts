@@ -92,4 +92,27 @@ describe('AuthgearAuthGuard', () => {
       ServiceUnavailableException,
     );
   });
+
+  it.each([
+    ['extra parts', 'Bearer a b'],
+    ['a trailing part', 'Bearer good.token extra'],
+    ['no token', 'Bearer '],
+    ['characters outside b64token', 'Bearer a,b'],
+  ])('rejects a malformed header with %s', async (_, authorization) => {
+    const verify = jest.fn().mockResolvedValue(claims);
+    const guard = buildGuard({ verify });
+    const { ctx } = mockContext({ authorization });
+    await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    expect(verify).not.toHaveBeenCalled();
+  });
+
+  it('accepts a lowercase scheme', async () => {
+    const verify = jest.fn().mockResolvedValue(claims);
+    const guard = buildGuard({ verify });
+    const { ctx } = mockContext({ authorization: 'bearer good.token' });
+    await expect(guard.canActivate(ctx)).resolves.toBe(true);
+    expect(verify).toHaveBeenCalledWith('good.token');
+  });
 });
