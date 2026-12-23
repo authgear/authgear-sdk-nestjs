@@ -44,6 +44,14 @@ describe('AuthgearTokenService', () => {
     expect(claims.raw.sub).toBe(claims.sub);
   });
 
+  it('accepts an endpoint with a trailing slash', async () => {
+    const service = new AuthgearTokenService({ endpoint: `${ENDPOINT}/` });
+    await service.onModuleInit();
+    const token = await signToken(keys.privateKey);
+    const claims = await service.verifyToken(token);
+    expect(claims.sub).toBe('e3079029-f123-4c56-80c1-c2cd63a5b6af');
+  });
+
   it('rejects an expired token', async () => {
     const service = await buildService();
     const token = await signToken(keys.privateKey, { expiresIn: '-1h' });

@@ -32,11 +32,15 @@ export class AuthgearTokenService implements OnModuleInit {
   private jwks?: JWTVerifyGetKey;
   private jwksFetchedAt = 0;
   private lastRefreshAttempt = 0;
+  // Tokens carry the endpoint without a trailing slash as `aud`.
+  private readonly endpoint: string;
 
   constructor(
     @Inject(AUTHGEAR_MODULE_OPTIONS)
     private readonly options: AuthgearModuleOptions,
-  ) {}
+  ) {
+    this.endpoint = options.endpoint.replace(/\/+$/, '');
+  }
 
   async onModuleInit(): Promise<void> {
     const config = await this.discover();
@@ -46,7 +50,7 @@ export class AuthgearTokenService implements OnModuleInit {
   }
 
   private async discover(): Promise<OidcConfiguration> {
-    const url = `${this.options.endpoint.replace(/\/$/, '')}/.well-known/openid-configuration`;
+    const url = `${this.endpoint}/.well-known/openid-configuration`;
     const res = await fetch(url);
     if (!res.ok) {
       throw new Error(
@@ -114,7 +118,7 @@ export class AuthgearTokenService implements OnModuleInit {
   private async verifyWith(token: string): Promise<JWTPayload> {
     const { payload } = await jwtVerify(token, this.jwks!, {
       issuer: this.issuer,
-      audience: this.options.endpoint,
+      audience: this.endpoint,
       clockTolerance: this.options.clockToleranceSeconds ?? 0,
     });
     return payload;
