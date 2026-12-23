@@ -160,6 +160,7 @@ Authorization: Bearer <jwt-access-token>
 | --- | --- | --- | --- | --- |
 | `endpoint` | `string` | ✓ | — | Authgear project endpoint, e.g. `https://my-project.authgear.cloud`. Used for OIDC discovery and JWKS. |
 | `clientID` | `string` | | — | If set, the verifier also asserts the token's `client_id` claim equals this value. |
+| `audience` | `string \| string[]` | | `endpoint` | The expected token `aud`. Set it to your API's resource URI to accept tokens issued for that resource. |
 | `global` | `boolean` | | `false` | Register `AuthgearAuthGuard` as a global `APP_GUARD` so all routes are protected. (`forRoot`/`forRootAsync` option.) |
 | `jwksCacheMaxAge` | `number` | | — | JWKS cache max age in milliseconds (passed through to `jose`). |
 | `clockToleranceSeconds` | `number` | | `0` | Leeway in seconds applied to `exp`/`iat` checks. |

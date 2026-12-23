@@ -71,6 +71,29 @@ describe('AuthgearTokenService', () => {
     expect(claims.roles).toBeUndefined();
   });
 
+  it('accepts a resource-bound token when the audience is configured', async () => {
+    const service = new AuthgearTokenService({
+      endpoint: ENDPOINT,
+      audience: 'https://api.example.com',
+    });
+    await service.onModuleInit();
+    const token = await signToken(keys.privateKey, {
+      audience: 'https://api.example.com',
+    });
+    const claims = await service.verifyToken(token);
+    expect(claims.aud).toBe('https://api.example.com');
+  });
+
+  it('rejects a token for the endpoint when another audience is configured', async () => {
+    const service = new AuthgearTokenService({
+      endpoint: ENDPOINT,
+      audience: 'https://api.example.com',
+    });
+    await service.onModuleInit();
+    const token = await signToken(keys.privateKey);
+    await expect(service.verifyToken(token)).rejects.toThrow();
+  });
+
   it('rejects an expired token', async () => {
     const service = await buildService();
     const token = await signToken(keys.privateKey, { expiresIn: '-1h' });

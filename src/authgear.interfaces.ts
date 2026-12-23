@@ -7,6 +7,11 @@ export interface AuthgearModuleOptions {
   endpoint: string;
   /** If set, the verifier also asserts the token's `client_id` claim equals this. */
   clientID?: string;
+  /**
+   * The expected token `aud`. Set it to your API's resource URI to accept
+   * tokens issued for that resource. Default: the endpoint.
+   */
+  audience?: string | string[];
   /** JWKS cache max age in milliseconds (passed to jose). */
   jwksCacheMaxAge?: number;
   /** Leeway in seconds applied to exp/iat checks. Default 0. */
@@ -40,7 +45,7 @@ export interface AuthgearClaims {
   sub: string;
   /** Issuer (the Authgear endpoint). */
   iss: string;
-  /** Audience (the Authgear endpoint). */
+  /** Audience (the Authgear endpoint, or the resource URI). */
   aud: string | string[];
   /** The `client_id` claim, if present. */
   clientID?: string;

@@ -164,7 +164,7 @@ export class AuthgearTokenService implements OnModuleInit {
   private async verifyWith(token: string): Promise<JWTPayload> {
     const { payload } = await jwtVerify(token, this.jwks!, {
       issuer: this.issuer,
-      audience: this.endpoint,
+      audience: this.options.audience ?? this.endpoint,
       clockTolerance: this.options.clockToleranceSeconds ?? 0,
     });
     return payload;
