@@ -63,8 +63,9 @@ options object).
 
 | Option | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `endpoint` | `string` | ✓ | — | Authgear project endpoint, e.g. `https://my-project.authgear.cloud`. Used for OIDC discovery and as the expected token `aud`/`iss`. |
+| `endpoint` | `string` | ✓ | — | Authgear project endpoint, e.g. `https://my-project.authgear.cloud`. Used for OIDC discovery and, unless `audience` is set, as the expected token `aud`. |
 | `clientID` | `string` | | — | If set, the verifier also asserts the token's `client_id` claim equals this value. |
+| `audience` | `string \| string[]` | | `endpoint` | The expected token `aud`. Set it to your API's resource URI to accept tokens issued for that resource. |
 | `global` | `boolean` | | `false` | Register `AuthgearAuthGuard` as a global `APP_GUARD` so every route is protected by default. |
 | `jwksCacheMaxAge` | `number` | | `300000` (5 min) | Max age, in milliseconds, before the cached JWKS is considered stale and refreshed. |
 | `clockToleranceSeconds` | `number` | | `0` | Leeway, in seconds, applied to `exp`/`iat` checks. |

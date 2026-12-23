@@ -40,11 +40,12 @@ the verified JWT payload.
 | --- | --- | --- |
 | `sub` | `string` | Authgear user id (OIDC `sub`). |
 | `iss` | `string` | Issuer — your Authgear endpoint. |
-| `aud` | `string \| string[]` | Audience — your Authgear endpoint. |
+| `aud` | `string \| string[]` | Audience — your Authgear endpoint, or the resource URI. |
 | `clientID` | `string \| undefined` | The token's `client_id` claim, if present. |
 | `isVerified` | `boolean \| undefined` | From `https://authgear.com/claims/user/is_verified`. |
 | `isAnonymous` | `boolean \| undefined` | From `https://authgear.com/claims/user/is_anonymous`. |
 | `canReauthenticate` | `boolean \| undefined` | From `https://authgear.com/claims/user/can_reauthenticate`. |
+| `roles` | `string[] \| undefined` | The user's role keys, from `https://authgear.com/claims/user/roles`. |
 | `raw` | `JWTPayload` | The full raw JWT payload, for reading custom claims. |
 
 ## Reading custom claims

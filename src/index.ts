@@ -1,6 +1,7 @@
 export { AuthgearModule } from './authgear.module';
 export { AuthgearAuthGuard } from './authgear-auth.guard';
 export { AuthgearTokenService } from './authgear-token.service';
+export { AuthgearUnavailableError } from './authgear.errors';
 export { Public } from './decorators/public.decorator';
 export { CurrentUser } from './decorators/current-user.decorator';
 export {

@@ -1,7 +1,12 @@
-import { UnauthorizedException, type ExecutionContext } from '@nestjs/common';
+import {
+  ServiceUnavailableException,
+  UnauthorizedException,
+  type ExecutionContext,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthgearAuthGuard } from '../src/authgear-auth.guard';
 import { AUTHGEAR_REQUEST_PROPERTY } from '../src/authgear.constants';
+import { AuthgearUnavailableError } from '../src/authgear.errors';
 import type { AuthgearClaims } from '../src/authgear.interfaces';
 
 const claims: AuthgearClaims = {
@@ -75,5 +80,39 @@ describe('AuthgearAuthGuard', () => {
     await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
+  });
+
+  it('responds 503 when Authgear is unavailable', async () => {
+    const verify = jest
+      .fn()
+      .mockRejectedValue(new AuthgearUnavailableError('down'));
+    const guard = buildGuard({ verify });
+    const { ctx } = mockContext({ authorization: 'Bearer some.token' });
+    await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+  });
+
+  it.each([
+    ['extra parts', 'Bearer a b'],
+    ['a trailing part', 'Bearer good.token extra'],
+    ['no token', 'Bearer '],
+    ['characters outside b64token', 'Bearer a,b'],
+  ])('rejects a malformed header with %s', async (_, authorization) => {
+    const verify = jest.fn().mockResolvedValue(claims);
+    const guard = buildGuard({ verify });
+    const { ctx } = mockContext({ authorization });
+    await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    expect(verify).not.toHaveBeenCalled();
+  });
+
+  it('accepts a lowercase scheme', async () => {
+    const verify = jest.fn().mockResolvedValue(claims);
+    const guard = buildGuard({ verify });
+    const { ctx } = mockContext({ authorization: 'bearer good.token' });
+    await expect(guard.canActivate(ctx)).resolves.toBe(true);
+    expect(verify).toHaveBeenCalledWith('good.token');
   });
 });

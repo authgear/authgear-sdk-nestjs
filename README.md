@@ -25,7 +25,7 @@ This SDK focuses on the **resource server** side: verifying the JWT access token
 
 ## Requirements
 
-- **NestJS** >= 10 (works with NestJS 10 and 11)
+- **NestJS** >= 10 (works with NestJS 10, 11 and 12)
 - **Node.js** >= 18
 - **"Issue JWT as access token" enabled** for your Authgear application — this SDK validates JWT access tokens offline and does not support opaque tokens.
 
@@ -142,7 +142,7 @@ export class AppController {
 }
 ```
 
-`AuthgearClaims` exposes the common claims (`sub`, `iss`, `aud`, `clientID`, `isVerified`, `isAnonymous`, `canReauthenticate`) plus the full decoded JWT payload as `raw` for any custom claims.
+`AuthgearClaims` exposes the common claims (`sub`, `iss`, `aud`, `clientID`, `isVerified`, `isAnonymous`, `canReauthenticate`, `roles`) plus the full decoded JWT payload as `raw` for any custom claims.
 
 ## Usage
 
@@ -160,6 +160,7 @@ Authorization: Bearer <jwt-access-token>
 | --- | --- | --- | --- | --- |
 | `endpoint` | `string` | ✓ | — | Authgear project endpoint, e.g. `https://my-project.authgear.cloud`. Used for OIDC discovery and JWKS. |
 | `clientID` | `string` | | — | If set, the verifier also asserts the token's `client_id` claim equals this value. |
+| `audience` | `string \| string[]` | | `endpoint` | The expected token `aud`. Set it to your API's resource URI to accept tokens issued for that resource. |
 | `global` | `boolean` | | `false` | Register `AuthgearAuthGuard` as a global `APP_GUARD` so all routes are protected. (`forRoot`/`forRootAsync` option.) |
 | `jwksCacheMaxAge` | `number` | | — | JWKS cache max age in milliseconds (passed through to `jose`). |
 | `clockToleranceSeconds` | `number` | | `0` | Leeway in seconds applied to `exp`/`iat` checks. |
