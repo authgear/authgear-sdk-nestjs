@@ -25,7 +25,7 @@ This SDK focuses on the **resource server** side: verifying the JWT access token
 
 ## Requirements
 
-- **NestJS** >= 10 (works with NestJS 10 and 11)
+- **NestJS** >= 10 (works with NestJS 10, 11 and 12)
 - **Node.js** >= 18
 - **"Issue JWT as access token" enabled** for your Authgear application — this SDK validates JWT access tokens offline and does not support opaque tokens.
 
