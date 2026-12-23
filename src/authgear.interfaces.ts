@@ -50,6 +50,8 @@ export interface AuthgearClaims {
   isAnonymous?: boolean;
   /** https://authgear.com/claims/user/can_reauthenticate */
   canReauthenticate?: boolean;
+  /** https://authgear.com/claims/user/roles: the role keys of the user. */
+  roles?: string[];
   /** The full raw JWT payload, for custom claims. */
   raw: JWTPayload;
 }

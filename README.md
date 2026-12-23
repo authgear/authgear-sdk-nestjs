@@ -142,7 +142,7 @@ export class AppController {
 }
 ```
 
-`AuthgearClaims` exposes the common claims (`sub`, `iss`, `aud`, `clientID`, `isVerified`, `isAnonymous`, `canReauthenticate`) plus the full decoded JWT payload as `raw` for any custom claims.
+`AuthgearClaims` exposes the common claims (`sub`, `iss`, `aud`, `clientID`, `isVerified`, `isAnonymous`, `canReauthenticate`, `roles`) plus the full decoded JWT payload as `raw` for any custom claims.
 
 ## Usage
 

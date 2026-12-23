@@ -17,6 +17,7 @@ import type {
 const CLAIM_IS_VERIFIED = 'https://authgear.com/claims/user/is_verified';
 const CLAIM_IS_ANONYMOUS = 'https://authgear.com/claims/user/is_anonymous';
 const CLAIM_CAN_REAUTH = 'https://authgear.com/claims/user/can_reauthenticate';
+const CLAIM_ROLES = 'https://authgear.com/claims/user/roles';
 
 const DEFAULT_JWKS_CACHE_MAX_AGE = 5 * 60 * 1000; // 5 minutes
 const JWKS_REFRESH_COOLDOWN = 30 * 1000; // 30 seconds
@@ -189,7 +190,13 @@ export class AuthgearTokenService implements OnModuleInit {
       isVerified: payload[CLAIM_IS_VERIFIED] as boolean | undefined,
       isAnonymous: payload[CLAIM_IS_ANONYMOUS] as boolean | undefined,
       canReauthenticate: payload[CLAIM_CAN_REAUTH] as boolean | undefined,
+      roles: toStringArray(payload[CLAIM_ROLES]),
       raw: payload,
     };
   }
+}
+
+function toStringArray(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return value.filter((v): v is string => typeof v === 'string');
 }

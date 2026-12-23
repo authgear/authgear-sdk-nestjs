@@ -53,6 +53,24 @@ describe('AuthgearTokenService', () => {
     expect(claims.sub).toBe('e3079029-f123-4c56-80c1-c2cd63a5b6af');
   });
 
+  it('maps the roles claim', async () => {
+    const service = await buildService();
+    const token = await signToken(keys.privateKey, {
+      extraClaims: {
+        'https://authgear.com/claims/user/roles': ['admin', 'editor'],
+      },
+    });
+    const claims = await service.verifyToken(token);
+    expect(claims.roles).toEqual(['admin', 'editor']);
+  });
+
+  it('leaves roles undefined when the claim is absent', async () => {
+    const service = await buildService();
+    const token = await signToken(keys.privateKey);
+    const claims = await service.verifyToken(token);
+    expect(claims.roles).toBeUndefined();
+  });
+
   it('rejects an expired token', async () => {
     const service = await buildService();
     const token = await signToken(keys.privateKey, { expiresIn: '-1h' });
